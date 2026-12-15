@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>LED 二进制工坊 · Keil C51</title>
+<style>
+:root {
+  --bg:#0b1020; --panel:#141c2f; --panel2:#10182a; --line:#2a3550;
+  --text:#edf2ff; --muted:#9baac5; --accent:#67e8b3; --blue:#8cbaff;
+  --danger:#ff9da8; --radius:16px;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; color:var(--text); background:var(--bg);
+  font:14px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+}
+button,input,select,textarea { font:inherit; }
+button,select,input,textarea { color:var(--text); }
+button,select {
+  border:1px solid var(--line); border-radius:9px; background:#1b2640;
+}
+button { padding:8px 13px; cursor:pointer; transition:background .15s,border-color .15s; }
+button:hover { background:#253452; border-color:#54739c; }
+button:disabled { opacity:.38; cursor:not-allowed; }
+button.primary { background:var(--accent); color:#09271d; border-color:var(--accent); font-weight:700; }
+button.danger { color:var(--danger); }
+button.small { padding:5px 9px; font-size:12px; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible {
+  outline:2px solid var(--accent); outline-offset:3px;
+}
+input,textarea {
+  background:#0b1222; border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+}
+select { min-height:40px; padding:7px 30px 7px 10px; max-width:100%; }
+input[type=number] { width:92px; }
+input[type=checkbox] { accent-color:var(--accent); }
+textarea { width:100%; resize:vertical; }
+code,.mono { font-family:Consolas,"SFMono-Regular",Menlo,monospace; }
+header,main,footer { max-width:1450px; margin:auto; padding:24px; }
+header { padding-bottom:16px; display:flex; justify-content:space-between; gap:18px; align-items:center; }
+.brand { display:flex; align-items:center; gap:14px; }
+.logo {
+  width:46px; height:46px; border:1px solid #3c6a64; border-radius:13px;
+  display:grid; grid-template-columns:repeat(2,8px); place-content:center; gap:6px; background:#142c2a;
+}
+.logo i { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px #67e8b370; }
+h1 { font-size:23px; line-height:1.3; margin:0 0 5px; letter-spacing:.3px; }
+h2 { font-size:17px; margin:0; }
+p { margin:8px 0; }
+.subtitle,.muted { color:var(--muted); }
+.badge { border:1px solid #335a52; border-radius:30px; padding:5px 11px; color:var(--accent); white-space:nowrap; font-size:12px; }
+main { padding-top:0; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+.settings { padding:18px; margin-bottom:18px; }
+.settings-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
+.field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.field > span { font-size:12px; color:var(--muted); }
+.help { color:var(--muted); font-size:12px; }
+.layout { display:grid; grid-template-columns:minmax(0,1.03fr) minmax(0,1fr); gap:18px; align-items:start; }
+.section-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+.actions { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+.editor { padding:18px; min-width:0; }
+.frames { display:flex; flex-direction:column; gap:12px; }
+.frame { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:14px; }
+.frame.playing { border-color:var(--accent); box-shadow:0 0 0 1px #67e8b340; }
+.frame-head { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; }
+.frame-title { font-weight:650; }
+.delay { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:5px; }
+.delay input { width:80px; padding:5px 7px; }
+.led-grid { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:7px; margin:13px 0; }
+.led {
+  min-height:52px; padding:7px 0 4px; background:#11192a;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+}
+.led .bulb {
+  width:19px; height:19px; border-radius:50%; background:#263246;
+  border:1px solid #3a475e; transition:background .12s,box-shadow .12s;
+}
+.led.on { border-color:#39785f; background:#162e2b; }
+.led.on .bulb {
+  background:#8fffd0; border-color:#bbffe4;
+  box-shadow:0 0 9px #67e8b3aa,0 0 18px #67e8b345;
+}
+.led .bit-label { color:var(--muted); font:10px/1.1 Consolas,monospace; }
+.binary-label { display:flex; flex-direction:column; gap:5px; margin:10px 0; font-size:12px; color:var(--muted); }
+.binary-input { width:100%; color:var(--accent); font-family:Consolas,monospace; letter-spacing:1px; font-size:14px; }
+.readout { background:#0a1221; border-radius:8px; padding:9px 10px; margin-top:9px; font-size:12px; overflow-wrap:anywhere; }
+.readout-row { display:flex; gap:10px; align-items:baseline; margin:3px 0; }
+.readout-row > span:first-child { min-width:60px; color:var(--muted); }
+.readout code { color:var(--blue); }
+.output { overflow:hidden; position:sticky; top:16px; }
+.output-top { padding:18px 18px 12px; }
+.output-info { padding:0 18px 12px; }
+.notice { border-left:3px solid #d9b66e; padding:8px 11px; background:#30291c; color:#ead4a6; border-radius:4px; font-size:12px; }
+.success { color:var(--accent); }
+#code {
+  display:block; border:0; border-top:1px solid var(--line); border-radius:0;
+  min-height:550px; height:67vh; max-height:1000px; padding:16px 18px;
+  background:#0b1220; font:12px/1.75 Consolas,"SFMono-Regular",monospace;
+  color:#cbdcf8; tab-size:4; white-space:pre; overflow:auto;
+}
+.code-footer { padding:10px 18px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); }
+.import-panel { margin-top:18px; padding:18px; }
+summary { cursor:pointer; font-weight:650; }
+.import-panel textarea { min-height:115px; margin:10px 0; font-family:Consolas,monospace; font-size:13px; }
+.notes { margin-top:16px; color:var(--muted); font-size:12px; }
+.notes ul { margin:8px 0 0; padding-left:20px; }
+.preview { display:flex; align-items:center; gap:10px; margin-bottom:13px; color:var(--muted); font-size:12px; flex-wrap:wrap; }
+#previewLights { display:grid; grid-template-columns:repeat(8,10px); gap:5px; padding:8px 10px; background:#0b1220; border-radius:8px; }
+.preview-dot { width:10px; height:10px; background:#2a354a; border-radius:50%; }
+.preview-dot.on { background:var(--accent); box-shadow:0 0 8px #67e8b390; }
+#status {
+  position:fixed; bottom:20px; left:50%; transform:translate(-50%,20px);
+  max-width:calc(100% - 32px); width:max-content; padding:10px 18px;
+  color:#eafff5; background:#25483e; border:1px solid #5e9a83; border-radius:10px;
+  opacity:0; pointer-events:none; transition:.2s; z-index:10; box-shadow:0 8px 32px #0005;
+}
+#status.visible { opacity:1; transform:translate(-50%,0); }
+#status.error { background:#482932; border-color:#9d596a; }
+footer { padding-top:0; color:var(--muted); font-size:12px; }
+@media(min-width:1250px) {
+  .led-grid.wide { grid-template-columns:repeat(16,minmax(0,1fr)); gap:5px; }
+  .led-grid.wide .bulb { width:17px; height:17px; }
+}
+@media(max-width:1050px) {
+  .settings-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .layout { grid-template-columns:1fr; }
+  .output { position:static; }
+  #code { height:560px; min-height:320px; }
+}
+@media(max-width:560px) {
+  header,main,footer { padding-left:12px; padding-right:12px; }
+  header { padding-top:20px; }
+  h1 { font-size:19px; }
+  .subtitle { font-size:12px; }
+  header > .badge { display:none; }
+  .settings-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .settings-grid .field:last-child { grid-column:1/-1; }
+  .settings,.editor,.import-panel { padding:13px; }
+  .frame { padding:10px; }
+  .led-grid { gap:5px; }
+  .led { min-height:49px; }
+  .binary-input { font-size:12px; letter-spacing:0; }
+  .readout-row { display:block; }
+  .readout-row > span:first-child { display:block; }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>LED 二进制工坊</h1>
+      <div class="subtitle">点亮格子，直接得到 Keil C51 动画代码</div>
+    </div>
+  </div>
+  <span class="badge">纯前端 · 离线可用 · 零依赖</span>
+</header>
+
+<main>
+  <section class="panel settings" aria-label="输出设置">
+    <div class="settings-grid">
+      <label class="field"><span>LED 位宽</span>
+        <select id="width">
+          <option value="8">8 位 · P1 端口</option>
+          <option value="16">16 位 · 2 × 74HC595</option>
+          <option value="24">24 位 · 3 × 74HC595</option>
+          <option value="32">32 位 · 4 × 74HC595</option>
+        </select>
+      </label>
+      <label class="field"><span>最左侧 LED 的位序</span>
+        <select id="bitOrder">
+          <option value="msb">MSB · 最高位在左</option>
+          <option value="lsb">LSB · 最低位在左</option>
+        </select>
+      </label>
+      <label class="field"><span>点亮电平 / 接法</span>
+        <select id="polarity">
+          <option value="cathode">共阴 · 1 点亮</option>
+          <option value="anode">共阳 · 0 点亮（取反）</option>
+        </select>
+      </label>
+      <label class="field"><span>数组字节排列 / 发送顺序</span>
+        <select id="byteOrder">
+          <option value="high">高字节在前</option>
+          <option value="low">低字节在前</option>
+        </select>
+      </label>
+      <label class="field"><span>代码输出模式</span>
+        <select id="mode">
+          <option value="b8">B8 宏 · 推荐 Keil 4 / 5</option>
+          <option value="hex">十六进制 · 0xAA</option>
+          <option value="binary">二进制字面量 · 0b10101010</option>
+        </select>
+      </label>
+    </div>
+    <p class="help">格子始终表示实际亮灭；输出值会应用位序与共阳取反。改变位宽时保留左侧格子，缩短会移除右侧格子。</p>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel editor">
+        <div class="section-top">
+          <h2>动画帧 <span class="muted" id="frameCount"></span></h2>
+          <div class="actions">
+            <button id="play">▶ 播放</button>
+            <button id="add" class="primary">＋ 添加帧</button>
+          </div>
+        </div>
+        <div class="preview">
+          <div id="previewLights" aria-label="动画预览"></div>
+          <span id="previewLabel">第 1 帧预览</span>
+          <span>延时范围 1–65535 ms</span>
+        </div>
+        <div class="frames" id="frames"></div>
+      </section>
+
+      <details class="panel import-panel">
+        <summary>粘贴十六进制数组 → 还原 LED</summary>
+        <p class="help">支持 <code>0xAA, 0x55</code> 或完整 C 数组声明；每个元素须为一个字节。粘贴多段代码时优先读取 led_table，否则读取第一个数组初始化块。</p>
+        <textarea id="importText" aria-label="已有十六进制数组" spellcheck="false" placeholder="unsigned char code led_table[] = {
+    0xAA, 0x55, 0x81, 0xFF
+};"></textarea>
+        <div class="actions">
+          <select id="importAction" aria-label="导入方式">
+            <option value="replace">替换当前全部帧</option>
+            <option value="append">追加到末尾</option>
+          </select>
+          <button id="importButton" class="primary">解析并导入</button>
+        </div>
+        <p class="help">按当前位宽、字节顺序、位序及共阳/共阴设置反解析。每帧使用 1 / 2 / 3 / 4 字节，导入延时统一为 200 ms。</p>
+      </details>
+
+      <details class="panel import-panel notes">
+        <summary>位序、宏与硬件说明</summary>
+        <ul>
+          <li>二进制输入框按格子从左到右填写，1 表示亮，0 表示灭；允许空格与下划线。下方“输出二进制”按 bN → b0 显示实际电平。</li>
+          <li>共阳会在生成数组前取反，主程序直接输出数组内容，无须再次取反。</li>
+          <li>B8 的入口必须用 <code>0##x##UL</code> 拼出八进制常量，再用位提取宏转换。把 <code>10101010</code> 直接传给位提取表达式会被当成十进制，结果错误。UL 确保 C51 使用 32 位无符号常量。</li>
+          <li>74HC595 每个字节均从 bit7 开始发送；最先发送的字节落在级联最远端。字节顺序控制整字节的排列，MSB/LSB 选项控制格子对应的逻辑位号。</li>
+          <li>示例用于灯条或点阵的一组输出线。完整行列扫描点阵还需要结合接线加入行选、消隐与刷新逻辑。</li>
+          <li>软件延时按常见 11.0592 MHz、12T 8051 粗略设置；晶振、1T/12T 内核与优化级别都会影响时间，需要精确计时请改用定时器。</li>
+        </ul>
+      </details>
+    </div>
+
+    <section class="panel output">
+      <div class="output-top">
+        <div class="section-top">
+          <h2>Keil C51 代码</h2>
+          <button id="copy" class="primary">复制代码</button>
+        </div>
+        <div class="actions">
+          <label><input id="includeMain" type="checkbox" checked> 包含可粘贴的示例主程序</label>
+        </div>
+      </div>
+      <div class="output-info">
+        <div id="modeNotice" class="help"></div>
+        <div id="macroTest" class="help success"></div>
+      </div>
+      <textarea id="code" readonly spellcheck="false" wrap="off" aria-label="生成的 Keil C51 代码"></textarea>
+      <div id="codeMeta" class="code-footer"></div>
+    </section>
+  </div>
+</main>
+<footer>所有计算与数组解析均在当前浏览器完成。刷新页面会清空编辑内容，请及时复制代码保存。</footer>
+<div id="status" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const MAX_FRAMES = 512;
+  let nextId = 1;
+  const state = {
+    width: 8,
+    bitOrder: "msb",
+    polarity: "cathode",
+    byteOrder: "high",
+    mode: "b8",
+    includeMain: true,
+    frames: [
+      { id: nextId++, bits: [1,0,1,0,1,0,1,0], delay: 200 },
+      { id: nextId++, bits: [0,1,0,1,0,1,0,1], delay: 200 }
+    ]
+  };
+
+  let playing = false;
+  let playIndex = 0;
+  let playTimer = null;
+  let statusTimer = null;
+
+  const padBin = (n, length = 8) => n.toString(2).padStart(length, "0");
+  const hexByte = n => "0x" + n.toString(16).toUpperCase().padStart(2, "0");
+  const groupBits = s => s.match(/.{1,8}/g).join(" ");
+
+  function notify(text, error = false) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = error ? "visible error" : "visible";
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { el.className = ""; }, 4200);
+  }
+
+  // 模拟生成宏：先按八进制解释拼接后的常量，再提取每组的最低位。
+  function evaluateB8(digits) {
+    const x = parseInt("0" + digits, 8);
+    return (x & 0x1) | ((x >>> 2) & 0x2) |
+      ((x >>> 4) & 0x4) | ((x >>> 6) & 0x8) |
+      ((x >>> 8) & 0x10) | ((x >>> 10) & 0x20) |
+      ((x >>> 12) & 0x40) | ((x >>> 14) & 0x80);
+  }
+
+  const requiredChecks = [
+    ["10101010", 0xAA],
+    ["11111111", 0xFF],
+    ["10000001", 0x81]
+  ];
+  const requiredOK = requiredChecks.every(([s, value]) => evaluateB8(s) === value);
+  const allB8OK = Array.from({length:256}, (_, n) => n)
+    .every(n => evaluateB8(padBin(n)) === n);
+
+  function encoded(frame) {
+    let bits = frame.bits.slice();
+    if (state.bitOrder === "lsb") bits.reverse();
+    if (state.polarity === "anode") bits = bits.map(bit => bit ^ 1);
+    const binary = bits.join("");
+    const canonicalBytes = [];
+    for (let i = 0; i < binary.length; i += 8) {
+      canonicalBytes.push(parseInt(binary.slice(i, i + 8), 2));
+    }
+    const bytes = state.byteOrder === "high"
+      ? canonicalBytes.slice() : canonicalBytes.slice().reverse();
+    return {
+      binary,
+      bytes,
+      hex: "0x" + canonicalBytes.map(n => n.toString(16).toUpperCase().padStart(2, "0")).join("")
+    };
+  }
+
+  function ledHTML(bit, index) {
+    const bitNumber = state.bitOrder === "msb" ? state.width - 1 - index : index;
+    return `<button type="button" class="led${bit ? " on" : ""}" data-action="led" data-bit="${index}"
+      aria-label="位 ${bitNumber}，${bit ? "亮" : "灭"}" aria-pressed="${Boolean(bit)}">
+      <span class="bulb" aria-hidden="true"></span>
+      <span class="bit-label">b${bitNumber}</span>
+    </button>`;
+  }
+
+  function frameHTML(frame, index) {
+    const data = encoded(frame);
+    return `<article class="frame" data-id="${frame.id}" aria-label="第 ${index + 1} 帧">
+      <div class="frame-head">
+        <span class="frame-title">帧 ${String(index + 1).padStart(2, "0")}</span>
+        <label class="delay">延时 <input type="number" min="1" max="65535" step="1"
+          data-action="delay" value="${frame.delay}" aria-label="第 ${index + 1} 帧延时"> ms</label>
+      </div>
+      <div class="led-grid${state.width > 8 ? " wide" : ""}">
+        ${frame.bits.map(ledHTML).join("")}
+      </div>
+      <div class="actions">
+        <button class="small" data-action="allOn">全亮</button>
+        <button class="small" data-action="allOff">全灭</button>
+        <button class="small" data-action="invert">反转亮灭</button>
+        <button class="small" data-action="duplicate" ${state.frames.length >= MAX_FRAMES ? "disabled" : ""}>复制帧</button>
+        <button class="small" data-action="up" aria-label="上移帧" ${index === 0 ? "disabled" : ""}>↑</button>
+        <button class="small" data-action="down" aria-label="下移帧" ${index === state.frames.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="small danger" data-action="delete" ${state.frames.length === 1 ? "disabled" : ""}>删除</button>
+      </div>
+      <label class="binary-label">
+        亮灭输入 · 从左到右，1 = 亮（${state.width} 位）
+        <input class="binary-input" data-action="binaryInput" type="text" inputmode="text"
+          autocomplete="off" spellcheck="false" aria-label="第 ${index + 1} 帧二进制亮灭输入"
+          value="${groupBits(frame.bits.join(""))}">
+      </label>
+      <div class="readout">
+        <div class="readout-row"><span>输出二进制</span><code data-output="binary">${groupBits(data.binary)}</code></div>
+        <div class="readout-row"><span>整帧 HEX</span><code data-output="hex">${data.hex}</code></div>
+        <div class="readout-row"><span>数组字节</span><code data-output="bytes">${data.bytes.map(hexByte).join(", ")}</code></div>
+      </div>
+    </article>`;
+  }
+
+  function renderFrames() {
+    $("frames").innerHTML = state.frames.map(frameHTML).join("");
+    $("frameCount").textContent = `· ${state.frames.length}`;
+    $("add").disabled = state.frames.length >= MAX_FRAMES;
+    renderPreview();
+  }
+
+  function updateFrameCard(card, frame) {
+    const data = encoded(frame);
+    card.querySelectorAll(".led").forEach((button, i) => {
+      const on = Boolean(frame.bits[i]);
+      const bitNumber = state.bitOrder === "msb" ? state.width - 1 - i : i;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", String(on));
+      button.setAttribute("aria-label", `位 ${bitNumber}，${on ? "亮" : "灭"}`);
+    });
+    card.querySelector('[data-output="binary"]').textContent = groupBits(data.binary);
+    card.querySelector('[data-output="hex"]').textContent = data.hex;
+    card.querySelector('[data-output="bytes"]').textContent = data.bytes.map(hexByte).join(", ");
+    renderCode();
+    renderPreview();
+  }
+
+  function renderPreview() {
+    playIndex = Math.min(playIndex, state.frames.length - 1);
+    const frame = state.frames[playIndex];
+    $("previewLights").innerHTML = frame.bits.map(bit =>
+      `<span class="preview-dot${bit ? " on" : ""}"></span>`).join("");
+    $("previewLights").setAttribute("aria-label", `第 ${playIndex + 1} 帧：${frame.bits.join("")}`);
+    $("previewLabel").textContent = `${playing ? "正在播放" : "预览"}第 ${playIndex + 1} 帧 · ${frame.delay} ms`;
+    $("frames").querySelectorAll(".frame").forEach((card, i) => {
+      card.classList.toggle("playing", playing && i === playIndex);
+    });
+  }
+
+  function stopPlayback() {
+    clearTimeout(playTimer);
+    playTimer = null;
+    playing = false;
+    $("play").textContent = "▶ 播放";
+    renderPreview();
+  }
+
+  function schedulePlayback() {
+    renderPreview();
+    playTimer = setTimeout(() => {
+      if (!playing) return;
+      playIndex = (playIndex + 1) % state.frames.length;
+      schedulePlayback();
+    }, state.frames[playIndex].delay);
+  }
+
+  function macroSource() {
+    return [
+      "/*",
+      " * B8 八进制技巧：0##x##UL 将 8 个二进制数字拼成八进制常量。",
+      " * 例如 B8(10101010) 的内部常量为 010101010UL。",
+      " * 每个八进制数字占 3 位，提取并压缩为一个字节。",
+      " * 必须填写恰好 8 个 0/1；UL 避免 C51 的 16 位整数限制。",
+      " */",
+      "#define B8_OCT(x) ((unsigned char)(((x)&0x1UL)|(((x)>>2)&0x2UL)|(((x)>>4)&0x4UL)|(((x)>>6)&0x8UL)|(((x)>>8)&0x10UL)|(((x)>>10)&0x20UL)|(((x)>>12)&0x40UL)|(((x)>>14)&0x80UL)))",
+      "#define B8(x) B8_OCT(0##x##UL)",
+      "",
+      "/* 编译期校验：若结果不正确，将产生负长度数组类型错误。 */",
+      "typedef char B8_check_AA[(B8(10101010) == 0xAA) ? 1 : -1];",
+      "typedef char B8_check_FF[(B8(11111111) == 0xFF) ? 1 : -1];",
+      "typedef char B8_check_81[(B8(10000001) == 0x81) ? 1 : -1];",
+      ""
+    ].join("\n");
+  }
+
+  function generatedCode() {
+    const byteCount = state.width / 8;
+    const lines = [
+      "/*",
+      " * LED 动画数据 / Keil C51",
+      ` * 位宽：${state.width} 位；每帧 ${byteCount} 字节；共 ${state.frames.length} 帧。`,
+      ` * 最左 LED：${state.bitOrder === "msb" ? "最高位 MSB" : "最低位 LSB"}。`,
+      ` * 接法：${state.polarity === "anode" ? "共阳，低电平点亮，数据已取反" : "共阴，高电平点亮"}。`,
+      ` * 数组排列：${state.byteOrder === "high" ? "高字节在前" : "低字节在前"}；各帧连续存储。`,
+      " * 将中文源文件保存为当前 Keil 工程支持的编码（常见为 ANSI/GBK）。",
+      " */"
+    ];
+    if (state.includeMain) lines.push("#include <reg51.h>", "");
+    else lines.push("");
+
+    if (state.mode === "b8") lines.push(macroSource());
+    if (state.mode === "binary") {
+      lines.push(
+        "/* 注意：0b 二进制字面量仅在支持该扩展的较新 C51 版本中可用。",
+        " * Keil uVision4 可能不支持；uVision5 也须核对实际 C51 编译器版本。",
+        " * 若编译失败，请切换 B8 宏模式；IDE 版本不等于编译器版本。",
+        " */", ""
+      );
+    }
+
+    lines.push(
+      `#define LED_FRAME_COUNT ${state.frames.length}U`,
+      `#define LED_BYTES_PER_FRAME ${byteCount}U`,
+      "",
+      "unsigned char code led_table[] = {"
+    );
+    state.frames.forEach((frame, index) => {
+      const bytes = encoded(frame).bytes.map(n => {
+        if (state.mode === "b8") return "B8(" + padBin(n) + ")";
+        if (state.mode === "binary") return "0b" + padBin(n);
+        return hexByte(n);
+      });
+      lines.push(`    ${bytes.join(", ")}${index < state.frames.length - 1 ? "," : ""} /* 第 ${index + 1} 帧，${frame.delay} ms */`);
+    });
+    lines.push("};", "", "unsigned int code led_delay_ms[] = {");
+    for (let i = 0; i < state.frames.length; i += 8) {
+      const chunk = state.frames.slice(i, i + 8).map(frame => frame.delay + "U");
+      lines.push("    " + chunk.join(", ") + (i + 8 < state.frames.length ? "," : ""));
+    }
+    lines.push("};", "");
+
+    if (!state.includeMain) return lines.join("\n");
+
+    if (state.width > 8) {
+      lines.push(
+        "/* 74HC595 接线（可按实际电路修改）：",
+        " * P3.4 -> SER / DS（14 脚），P3.5 -> SHCP（11 脚），",
+        " * P3.6 -> STCP（12 脚）。各片 SHCP、STCP 共用。",
+        " * 前一级 Q7'（9 脚）接后一级 SER（14 脚）。",
+        " * /OE（13 脚）接低电平，/SRCLR（10 脚）接高电平。",
+        " * 共地；LED 串接限流电阻，按负载电流配置驱动器件。",
+        " * 最先移入的字节最终位于最远端 74HC595。",
+        " */",
+        "sbit HC595_SER   = P3^4;",
+        "sbit HC595_SHCP  = P3^5;",
+        "sbit HC595_STCP  = P3^6;",
+        "",
+        "/* 每字节先发送 bit7，全部字节移入后统一锁存。 */",
+        "void hc595_send_byte(unsigned char value)",
+        "{",
+        "    unsigned char i;",
+        "    for (i = 0; i < 8; i++)",
+        "    {",
+        "        HC595_SHCP = 0;",
+        "        if ((value & 0x80) != 0)",
+        "            HC595_SER = 1;",
+        "        else",
+        "            HC595_SER = 0;",
+        "        HC595_SHCP = 1;",
+        "        HC595_SHCP = 0;",
+        "        value = (unsigned char)(value << 1);",
+        "    }",
+        "}",
+        ""
+      );
+    }
+
+    lines.push(
+      "/* 粗略毫秒延时：以常见 11.0592 MHz、12T 8051 为起点。",
+      " * 实际时长受编译优化与内核影响，请实测调整循环次数。",
+      " * volatile 保留循环；精确动画节拍建议使用硬件定时器。",
+      " */",
+      "void delay_ms(unsigned int ms)",
+      "{",
+      "    volatile unsigned int i;",
+      "    while (ms != 0U)",
+      "    {",
+      "        ms--;",
+      "        for (i = 0U; i < 110U; i++)",
+      "        {",
+      "            /* 延时空循环 */",
+      "        }",
+      "    }",
+      "}",
+      "",
+      "void main(void)",
+      "{",
+      "    unsigned int frame;"
+    );
+
+    if (state.width > 8) {
+      lines.push(
+        "    unsigned int offset;",
+        "    unsigned char byte_index;",
+        "",
+        "    HC595_SER = 0;",
+        "    HC595_SHCP = 0;",
+        "    HC595_STCP = 0;",
+        "",
+        "    /* 先锁存全灭电平，避免上电时输出状态不确定。 */",
+        "    for (byte_index = 0; byte_index < LED_BYTES_PER_FRAME; byte_index++)",
+        `        hc595_send_byte(${state.polarity === "anode" ? "0xFF" : "0x00"});`,
+        "    HC595_STCP = 1;",
+        "    HC595_STCP = 0;"
+      );
+    } else {
+      lines.push("", `    P1 = ${state.polarity === "anode" ? "0xFF" : "0x00"}; /* 初始全灭 */`);
+    }
+
+    lines.push(
+      "",
+      "    while (1)",
+      "    {",
+      "        for (frame = 0U; frame < LED_FRAME_COUNT; frame++)",
+      "        {"
+    );
+
+    if (state.width === 8) {
+      lines.push("            P1 = led_table[frame]; /* 数据已按接法处理 */");
+    } else {
+      lines.push(
+        "            offset = frame * LED_BYTES_PER_FRAME;",
+        "            HC595_STCP = 0;",
+        "            for (byte_index = 0; byte_index < LED_BYTES_PER_FRAME; byte_index++)",
+        "            {",
+        "                hc595_send_byte(led_table[offset + byte_index]);",
+        "            }",
+        "            HC595_STCP = 1; /* 上升沿同时更新所有输出 */",
+        "            HC595_STCP = 0;"
+      );
+    }
+    lines.push(
+      "            delay_ms(led_delay_ms[frame]);",
+      "        }",
+      "    }",
+      "}",
+      ""
+    );
+    return lines.join("\n");
+  }
+
+  function renderCode() {
+    $("code").value = generatedCode();
+    const notice = $("modeNotice");
+    notice.className = state.mode === "binary" ? "notice" : "help";
+    if (state.mode === "b8") {
+      notice.textContent = "兼容老版 C51：B8 入口先拼接八进制 UL 常量，再用经典位提取表达式转换。代码包含三项编译期校验。";
+    } else if (state.mode === "binary") {
+      notice.textContent = "0b 字面量仅在支持该扩展的较新 C51 编译器中可用；Keil4 可能不支持，Keil5 也需核对编译器版本。推荐使用 B8 宏。";
+    } else {
+      notice.textContent = "标准十六进制常量，适用于 Keil uVision4 / uVision5 的 C51 编译器。";
+    }
+    $("macroTest").hidden = state.mode !== "b8";
+    $("macroTest").textContent = requiredOK && allB8OK
+      ? "✓ 浏览器算法自检 256/256：10101010 → AA · 11111111 → FF · 10000001 → 81"
+      : "B8 宏算法自检失败";
+    const dataBytes = state.frames.length * state.width / 8;
+    const delayBytes = state.frames.length * 2;
+    $("codeMeta").textContent =
+      `${state.frames.length} 帧 × ${state.width / 8} 字节 · LED 表 ${dataBytes} B + 延时表 ${delayBytes} B（C51 code 区）`;
+  }
+
+  function renderAll() {
+    $("byteOrder").disabled = state.width === 8;
+    renderFrames();
+    renderCode();
+  }
+
+  $("frames").addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button || button.disabled) return;
+    const card = button.closest(".frame");
+    const index = state.frames.findIndex(frame => frame.id === Number(card.dataset.id));
+    if (index < 0) return;
+    const frame = state.frames[index];
+    const action = button.dataset.action;
+    stopPlayback();
+    playIndex = index;
+
+    if (action === "led") {
+      const bitIndex = Number(button.dataset.bit);
+      frame.bits[bitIndex] ^= 1;
+    } else if (action === "allOn") frame.bits.fill(1);
+    else if (action === "allOff") frame.bits.fill(0);
+    else if (action === "invert") frame.bits = frame.bits.map(bit => bit ^ 1);
+    else if (action === "duplicate") {
+      if (state.frames.length >= MAX_FRAMES) return;
+      state.frames.splice(index + 1, 0, { id: nextId++, bits: frame.bits.slice(), delay: frame.delay });
+      playIndex = index + 1;
+    } else if (action === "delete") {
+      if (state.frames.length === 1) return;
+      state.frames.splice(index, 1);
+      playIndex = Math.min(index, state.frames.length - 1);
+    } else if (action === "up" && index > 0) {
+      [state.frames[index - 1], state.frames[index]] = [frame, state.frames[index - 1]];
+      playIndex = index - 1;
+    } else if (action === "down" && index < state.frames.length - 1) {
+      [state.frames[index + 1], state.frames[index]] = [frame, state.frames[index + 1]];
+      playIndex = index + 1;
+    }
+
+    if (["led", "allOn", "allOff", "invert"].includes(action)) {
+      const input = card.querySelector('[data-action="binaryInput"]');
+      input.value = groupBits(frame.bits.join(""));
+      input.setCustomValidity("");
+      input.removeAttribute("aria-invalid");
+      updateFrameCard(card, frame);
+    } else renderAll();
+  });
+
+  $("frames").addEventListener("input", event => {
+    const input = event.target;
+    const card = input.closest(".frame");
+    if (!card) return;
+    const index = state.frames.findIndex(frame => frame.id === Number(card.dataset.id));
+    const frame = state.frames[index];
+    if (!frame) return;
+
+    if (input.dataset.action === "binaryInput") {
+      const cleaned = input.value.replace(/[\s_]/g, "");
+      const valid = /^[01]+$/.test(cleaned) && cleaned.length === state.width;
+      input.setCustomValidity(valid ? "" : `请输入恰好 ${state.width} 个 0 或 1，可包含空格和下划线。`);
+      input.setAttribute("aria-invalid", String(!valid));
+      if (valid) {
+        stopPlayback();
+        playIndex = index;
+        frame.bits = cleaned.split("").map(Number);
+        updateFrameCard(card, frame);
+      }
+    } else if (input.dataset.action === "delay") {
+      const value = Number(input.value);
+      const valid = input.value !== "" && Number.isInteger(value) && value >= 1 && value <= 65535;
+      input.setCustomValidity(valid ? "" : "请输入 1–65535 之间的整数毫秒数。");
+      if (valid) {
+        stopPlayback();
+        playIndex = index;
+        frame.delay = value;
+        renderCode();
+        renderPreview();
+      }
+    }
+  });
+
+  $("frames").addEventListener("change", event => {
+    const input = event.target;
+    const card = input.closest(".frame");
+    if (!card) return;
+    const frame = state.frames.find(frame => frame.id === Number(card.dataset.id));
+    if (!frame) return;
+
+    if (input.dataset.action === "binaryInput") {
+      if (!input.checkValidity()) {
+        notify(`输入未应用：需要恰好 ${state.width} 个 0 或 1，已恢复上一有效值。`, true);
+      }
+      input.value = groupBits(frame.bits.join(""));
+      input.setCustomValidity("");
+      input.removeAttribute("aria-invalid");
+    } else if (input.dataset.action === "delay") {
+      if (!input.checkValidity()) {
+        notify("延时未应用：请输入 1–65535 之间的整数，已恢复上一有效值。", true);
+      }
+      input.value = frame.delay;
+      input.setCustomValidity("");
+    }
+  });
+
+  ["width", "bitOrder", "polarity", "byteOrder", "mode"].forEach(key => {
+    $(key).addEventListener("change", () => {
+      stopPlayback();
+      if (key === "width") {
+        const newWidth = Number($("width").value);
+        state.frames.forEach(frame => {
+          frame.bits = frame.bits.slice(0, newWidth);
+          while (frame.bits.length < newWidth) frame.bits.push(0);
+        });
+        state.width = newWidth;
+      } else state[key] = $(key).value;
+      renderAll();
+    });
+  });
+
+  $("includeMain").addEventListener("change", () => {
+    state.includeMain = $("includeMain").checked;
+    renderCode();
+  });
+
+  $("add").addEventListener("click", () => {
+    if (state.frames.length >= MAX_FRAMES) return;
+    stopPlayback();
+    state.frames.push({ id: nextId++, bits: Array(state.width).fill(0), delay: 200 });
+    playIndex = state.frames.length - 1;
+    renderAll();
+    $("frames").lastElementChild.scrollIntoView({ block:"nearest", behavior:"auto" });
+  });
+
+  $("play").addEventListener("click", () => {
+    if (playing) {
+      stopPlayback();
+      return;
+    }
+    playing = true;
+    playIndex = 0;
+    $("play").textContent = "■ 停止";
+    schedulePlayback();
+  });
+
+  $("copy").addEventListener("click", async () => {
+    const text = $("code").value;
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("fallback");
+      await navigator.clipboard.writeText(text);
+      notify("代码已复制");
+    } catch (_) {
+      const code = $("code");
+      const oldScroll = code.scrollTop;
+      code.focus();
+      code.select();
+      code.setSelectionRange(0, code.value.length);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (_) {}
+      code.scrollTop = oldScroll;
+      if (copied) notify("代码已复制");
+      else notify("浏览器限制了自动复制，代码已全选，请按 Ctrl/Cmd+C 或长按复制。", true);
+    }
+  });
+
+  function parseHexArray(text) {
+    if (!text.trim()) throw new Error("请先粘贴十六进制数组。");
+    let source = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\r\n]*/g, "").trim();
+
+    // 优先取 led_table；否则取首个初始化块，避免把后面的延时数组一起导入。
+    const named = /\bled_table\s*(?:\[[^\]]*\]\s*)+\s*=\s*\{/.exec(source);
+    let start;
+    if (named) start = named.index + named[0].lastIndexOf("{");
+    else start = source.indexOf("{");
+
+    if (start >= 0) {
+      let depth = 0;
+      let end = -1;
+      for (let i = start; i < source.length; i++) {
+        if (source[i] === "{") depth++;
+        if (source[i] === "}") depth--;
+        if (depth === 0) { end = i; break; }
+      }
+      if (end < 0) throw new Error("数组花括号不完整。");
+      source = source.slice(start + 1, end).replace(/[{}]/g, " ");
+    } else {
+      source = source.replace(/;\s*$/, "");
+    }
+
+    const tokens = source.split(/[,\s]+/).filter(Boolean);
+    if (!tokens.length) throw new Error("数组中没有数据。");
+    const maxBytes = MAX_FRAMES * (state.width / 8);
+    if (tokens.length > maxBytes) throw new Error(`一次最多导入 ${MAX_FRAMES} 帧。`);
+
+    return tokens.map((token, index) => {
+      if (!/^0x[0-9a-f]+(?:u(?:l)?|l(?:u)?)?$/i.test(token)) {
+        throw new Error(`第 ${index + 1} 项不是有效的十六进制字节：${token.slice(0, 32)}`);
+      }
+      const digits = token.match(/^0x([0-9a-f]+)/i)[1];
+      const value = parseInt(digits, 16);
+      if (!Number.isSafeInteger(value) || value > 255) {
+        throw new Error(`第 ${index + 1} 项超出 0x00–0xFF，请先拆成字节。`);
+      }
+      return value;
+    });
+  }
+
+  $("importButton").addEventListener("click", () => {
+    try {
+      const values = parseHexArray($("importText").value);
+      const byteCount = state.width / 8;
+      if (values.length % byteCount !== 0) {
+        throw new Error(`当前 ${state.width} 位需要每 ${byteCount} 字节一帧，已有 ${values.length} 字节，无法完整分帧。`);
+      }
+      const append = $("importAction").value === "append";
+      const incomingCount = values.length / byteCount;
+      if (incomingCount + (append ? state.frames.length : 0) > MAX_FRAMES) {
+        throw new Error(`总帧数不能超过 ${MAX_FRAMES}。`);
+      }
+      const incoming = [];
+      for (let i = 0; i < values.length; i += byteCount) {
+        let bytes = values.slice(i, i + byteCount);
+        if (state.byteOrder === "low") bytes.reverse();
+        let bits = bytes.map(n => padBin(n)).join("").split("").map(Number);
+        if (state.polarity === "anode") bits = bits.map(bit => bit ^ 1);
+        if (state.bitOrder === "lsb") bits.reverse();
+        incoming.push({ id: nextId++, bits, delay: 200 });
+      }
+      stopPlayback();
+      playIndex = append ? state.frames.length : 0;
+      state.frames = append ? state.frames.concat(incoming) : incoming;
+      renderAll();
+      notify(`已${append ? "追加" : "导入"} ${incoming.length} 帧，按当前接法与位序还原亮灭。`);
+    } catch (error) {
+      notify(error.message, true);
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && playing) stopPlayback();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
